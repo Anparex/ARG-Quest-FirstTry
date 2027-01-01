@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Звуковые кнопки</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: system-ui, -apple-system, sans-serif;
+    }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: #0f172a;
+      color: #f8fafc;
+      padding: 20px;
+    }
+
+    h1 {
+      margin-bottom: 8px;
+      font-size: 1.8rem;
+      text-align: center;
+    }
+
+    p {
+      margin-bottom: 28px;
+      color: #94a3b8;
+      text-align: center;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 16px;
+      width: 100%;
+      max-width: 640px;
+    }
+
+    button {
+      padding: 28px 16px;
+      font-size: 1.1rem;
+      font-weight: 600;
+      color: #fff;
+      background: #1e293b;
+      border: 2px solid #334155;
+      border-radius: 16px;
+      cursor: pointer;
+      transition: transform 0.08s ease, background 0.15s ease, border-color 0.15s ease;
+      user-select: none;
+    }
+
+    button:hover {
+      background: #273549;
+      border-color: #38bdf8;
+    }
+
+    button:active,
+    button.playing {
+      transform: scale(0.95);
+      background: #0284c7;
+      border-color: #7dd3fc;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>Звуковая панель</h1>
+  <p>Нажимайте на кнопки ниже, чтобы воспроизвести звук</p>
+
+  <div class="grid">
+    <button data-freq="261.63" data-type="sine">До (C4)</button>
+    <button data-freq="293.66" data-type="sine">Ре (D4)</button>
+    <button data-freq="329.63" data-type="sine">Ми (E4)</button>
+    <button data-freq="349.23" data-type="triangle">Фа (F4)</button>
+    <button data-freq="392.00" data-type="triangle">Соль (G4)</button>
+    <button data-freq="440.00" data-type="triangle">Ля (A4)</button>
+    <button data-freq="493.88" data-type="square">Си (B4)</button>
+    <button data-freq="523.25" data-type="square">До (C5)</button>
+  </div>
+
+  <script>
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    let audioCtx;
+
+    function playTone(freq, type) {
+      if (!audioCtx) {
+        audioCtx = new AudioCtx();
+      }
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+
+      const oscillator = audioCtx.createOscillator();
+      const gainNode = audioCtx.createGain();
+
+      oscillator.type = type;
+      oscillator.frequency.setValueAtTime(freq, audioCtx.currentTime);
+
+      // Плавное затухание, чтобы не было резкого щелчка
+      gainNode.gain.setValueAtTime(0.25, audioCtx.currentTime);
+      gainNode.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.4);
+
+      oscillator.connect(gainNode);
+      gainNode.connect(audioCtx.destination);
+
+      oscillator.start();
+      oscillator.stop(audioCtx.currentTime + 0.4);
+    }
+
+    document.querySelectorAll('button').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const freq = parseFloat(btn.dataset.freq);
+        const type = btn.dataset.type;
+
+        playTone(freq, type);
+
+        btn.classList.add('playing');
+        setTimeout(() => btn.classList.remove('playing'), 150);
+      });
+    });
+  </script>
+
+</body>
+</html>
